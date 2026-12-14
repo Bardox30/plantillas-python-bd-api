@@ -1,0 +1,67 @@
+# pyproject.toml — Configuración de pytest con 3 niveles de tests
+# Lección ApoPosSoft: los 3 niveles detectaron bugs distintos.
+# Unitarios: lógica de negocio. Integración: schema y tipos. Funcionales: flujos.
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+markers = [
+    "integration: tests contra BD real (requieren PostgreSQL + Redis corriendo)",
+    "functional: tests end-to-end completos",
+]
+
+# Correr solo unitarios (rápido, sin BD):
+#   pytest tests/unit/ --no-header
+#
+# Correr integración (requiere BD):
+#   pytest tests/integration/ --no-header
+#
+# Suite completa:
+#   pytest tests/ --no-header
+#
+# Solo marcados como integración:
+#   pytest -m integration --no-header
+
+
+# ── Estructura de carpetas recomendada ────────────────────────────────────────
+#
+# tests/
+# ├── conftest.py                    # fixtures compartidos (no autouse)
+# ├── unit/
+# │   ├── conftest.py                # mocks de storage, cache, alerter
+# │   ├── test_logica_negocio.py     # funciones puras — sin BD
+# │   └── test_api_routers.py        # FastAPI TestClient con storage mockeado
+# ├── integration/
+# │   ├── conftest.py                # pool real + TRUNCATE CASCADE autouse=True
+# │   ├── test_storage_entidad_a.py  # CRUD real contra BD
+# │   └── test_redis_cache.py        # Valkey real
+# └── functional/
+#     ├── conftest.py                # mismo que integration
+#     └── test_flujo_completo.py     # crear → operar → resolver → verificar
+
+
+# ── conftest.py de unitarios (tests/unit/conftest.py) ────────────────────────
+
+# from unittest.mock import AsyncMock, MagicMock
+# import pytest
+#
+# @pytest.fixture
+# def storage():
+#     m = MagicMock()
+#     m.crear_algo = AsyncMock(return_value=1)
+#     m.obtener_algo = AsyncMock(return_value={"id": 1, "campo": "valor"})
+#     return m
+#
+# @pytest.fixture
+# def cache():
+#     m = MagicMock()
+#     m.get_precio = AsyncMock(return_value=0.65)
+#     return m
+
+
+[tool.pytest.ini_options.log_cli]
+level = "WARNING"  # silenciar logs durante tests, ver solo warnings+
+
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.backends.legacy:build"
